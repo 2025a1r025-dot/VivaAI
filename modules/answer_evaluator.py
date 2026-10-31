@@ -12,6 +12,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 QUESTIONS_FILE = BASE_DIR / "data" / "questions.json"
 
 
+# =========================================================
+# TEXT NORMALIZATION
+# =========================================================
+
 def normalize_text(text):
     """
     Normalize text for comparison.
@@ -74,8 +78,7 @@ def load_question_bank():
 def get_question_details(question):
     """
     Retrieve expected concepts and expected answer.
-
-    Supports both dictionary questions and question strings.
+    Supports dictionary questions and question strings.
     """
 
     if isinstance(question, dict):
@@ -95,8 +98,6 @@ def get_question_details(question):
             []
         )
 
-        # Use the question database if the dictionary
-        # does not contain expected concepts.
         if not expected_concepts:
 
             bank = load_question_bank()
@@ -161,8 +162,7 @@ def concept_is_present(concept, student_answer):
     """
     Check whether a concept is present in the student's answer.
 
-    Supports exact phrase matching and selected common
-    variations of technical terms.
+    Supports exact phrase matching and common variations.
     """
 
     concept_normalized = normalize_text(concept)
@@ -172,7 +172,8 @@ def concept_is_present(concept, student_answer):
     if not concept_normalized:
         return False
 
-    # Exact phrase match.
+    # Exact phrase matching.
+
     if re.search(
         r"\b" + re.escape(concept_normalized) + r"\b",
         answer_normalized
@@ -181,39 +182,49 @@ def concept_is_present(concept, student_answer):
         return True
 
     # Common variations and abbreviations.
+
     aliases = {
         "linear data structure": [
             "linear structure"
         ],
+
         "nodes": [
             "node"
         ],
+
         "pointer": [
             "pointers"
         ],
+
         "reference": [
             "references"
         ],
+
         "program in execution": [
             "program in execution",
             "program being executed"
         ],
+
         "shared memory": [
             "memory shared",
             "share memory",
             "share the same memory"
         ],
+
         "ready queue": [
             "queue of ready processes"
         ],
+
         "cpu": [
             "processor",
             "central processing unit"
         ],
+
         "lifo": [
             "last in first out",
             "last in first out principle"
         ],
+
         "fifo": [
             "first in first out",
             "first in first out principle"
@@ -234,8 +245,8 @@ def concept_is_present(concept, student_answer):
 
             return True
 
-    # For multiword concepts, allow partial matching
-    # when most meaningful words are present.
+    # Partial matching for multiword concepts.
+
     words = concept_normalized.split()
 
     if len(words) >= 2:
@@ -282,14 +293,14 @@ def evaluate_answer(question, student_answer):
         feedback: Feedback based on the result
     """
 
-    # Get expected information from the question bank.
     (
         question_text,
         expected_answer,
         expected_concepts
     ) = get_question_details(question)
 
-    # Validate the student's answer.
+    # Validate student answer.
+
     if not isinstance(student_answer, str):
 
         student_answer = str(
@@ -311,6 +322,7 @@ def evaluate_answer(question, student_answer):
         }
 
     # Normalize expected concepts.
+
     if isinstance(expected_concepts, str):
 
         expected_concepts = [
@@ -322,6 +334,7 @@ def evaluate_answer(question, student_answer):
         expected_concepts = []
 
     # Remove empty concepts and duplicates.
+
     cleaned_concepts = []
 
     seen_concepts = set()
@@ -399,7 +412,6 @@ def evaluate_answer(question, student_answer):
         len(matched_concepts) / total_concepts
     )
 
-    # Score is out of 100.
     score = round(
         coverage * 100
     )

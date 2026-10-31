@@ -1,5 +1,7 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import cv2
+import html
 
 from streamlit_mic_recorder import mic_recorder
 
@@ -21,9 +23,10 @@ from modules.camera_monitor import CameraMonitor
 # =========================================================
 
 st.set_page_config(
-    page_title="VivaAI - Mock Viva Evaluator",
+    page_title="VivaAI | Interview Platform",
     page_icon="🎓",
     layout="wide",
+    initial_sidebar_state="expanded"
 )
 
 
@@ -31,37 +34,159 @@ st.set_page_config(
 # CUSTOM CSS
 # =========================================================
 
-st.markdown(
-    """
-    <style>
-    .main-title {
-        font-size: 38px;
-        font-weight: bold;
-        text-align: center;
-    }
+st.markdown("""
+<style>
 
-    .subtitle {
-        text-align: center;
-        color: gray;
-        margin-bottom: 25px;
-    }
+.stApp {
+    background: #0b1120;
+    color: #e2e8f0;
+}
 
-    .section-title {
-        font-size: 23px;
-        font-weight: bold;
-        margin-top: 15px;
-        margin-bottom: 10px;
-    }
+[data-testid="stHeader"] {
+    background: #0b1120;
+}
 
-    div.stButton > button {
-        width: 100%;
-        min-height: 42px;
-        border-radius: 8px;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+[data-testid="stSidebar"] {
+    background: #111c30;
+    border-right: 1px solid #263b56;
+}
+
+.block-container {
+    padding-top: 2rem;
+    max-width: 1450px;
+}
+
+h1, h2, h3, h4, p, label {
+    color: #e2e8f0;
+}
+
+.section-heading {
+    font-size: 23px;
+    font-weight: 750;
+    color: #f8fafc;
+    margin: 25px 0 15px 0;
+}
+
+.hero {
+    background: linear-gradient(120deg, #142b49, #10213a, #132e4c);
+    border: 1px solid #294564;
+    border-radius: 18px;
+    padding: 35px;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.hero-title {
+    color: #38bdf8;
+    font-size: 46px;
+    font-weight: 800;
+}
+
+.hero-subtitle {
+    color: #cbd5e1;
+    font-size: 17px;
+}
+
+.hero-status {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 7px 16px;
+    background: #123b35;
+    color: #4ade80;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.dashboard-card {
+    background: linear-gradient(145deg, #14233a, #101b2e);
+    border: 1px solid #293b55;
+    border-radius: 14px;
+    padding: 22px;
+    min-height: 145px;
+}
+
+.card-label {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.card-value {
+    color: #38bdf8;
+    font-size: 25px;
+    font-weight: 800;
+    margin-top: 12px;
+}
+
+.card-description {
+    color: #aab8ca;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.question-card {
+    background: #14233a;
+    border: 1px solid #31506e;
+    border-left: 5px solid #38bdf8;
+    border-radius: 12px;
+    padding: 25px;
+    margin: 15px 0 20px 0;
+}
+
+.question-label {
+    color: #38bdf8;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.question-text {
+    color: #f8fafc;
+    font-size: 21px;
+    font-weight: 600;
+    margin-top: 12px;
+    line-height: 1.6;
+}
+
+.footer {
+    text-align: center;
+    padding: 25px;
+    color: #94a3b8;
+}
+
+.footer-title {
+    color: #38bdf8;
+    font-size: 30px;
+    font-weight: 800;
+}
+
+div.stButton > button {
+    width: 100%;
+    min-height: 43px;
+    border-radius: 9px;
+    border: 1px solid #2563eb;
+    background: linear-gradient(100deg, #2563eb, #0891b2);
+    color: white;
+    font-weight: 650;
+}
+
+div.stButton > button:hover {
+    border-color: #38bdf8;
+    color: white;
+}
+
+.stTextArea textarea {
+    background: #14233a;
+    color: white;
+}
+
+hr {
+    border-color: #26364c;
+}
+
+</style>
+""", unsafe_allow_html=True)
 
 
 # =========================================================
@@ -89,12 +214,10 @@ for key, value in defaults.items():
 # =========================================================
 
 def detect_audio_format(audio_bytes, mime_type=None):
-    """Identify common audio formats from their file signatures."""
 
     if not audio_bytes:
         return None
 
-    # WAV
     if (
         len(audio_bytes) >= 12
         and audio_bytes[:4] == b"RIFF"
@@ -102,11 +225,9 @@ def detect_audio_format(audio_bytes, mime_type=None):
     ):
         return "audio/wav"
 
-    # WebM
     if audio_bytes.startswith(b"\x1a\x45\xdf\xa3"):
         return "audio/webm"
 
-    # MP3
     if audio_bytes.startswith(b"ID3"):
         return "audio/mpeg"
 
@@ -117,7 +238,6 @@ def detect_audio_format(audio_bytes, mime_type=None):
     ):
         return "audio/mpeg"
 
-    # MP4/M4A
     if len(audio_bytes) >= 8 and audio_bytes[4:8] == b"ftyp":
         return "audio/mp4"
 
@@ -129,7 +249,6 @@ def detect_audio_format(audio_bytes, mime_type=None):
 # =========================================================
 
 def display_recorded_audio():
-    """Display the saved recording and provide playback."""
 
     saved_audio = st.session_state.recorded_audio
 
@@ -139,54 +258,43 @@ def display_recorded_audio():
     audio_bytes = saved_audio.get("bytes")
 
     if not audio_bytes:
-        st.warning("No audio data is available.")
+        st.warning("No audio data available.")
         return
 
     mime_type = saved_audio.get("mime_type")
 
-    detected_format = detect_audio_format(
+    audio_format = detect_audio_format(
         audio_bytes,
-        mime_type,
+        mime_type
     )
 
-    st.markdown("### 🔊 Listen to Your Recorded Answer")
+    st.markdown("### 🔊 Recorded Answer")
 
-    st.write("Audio size:", f"{len(audio_bytes):,} bytes")
-
-    st.write(
-        "Audio format:",
-        detected_format or "Unknown",
-    )
-
-    if detected_format:
-        st.audio(
-            audio_bytes,
-            format=detected_format,
-        )
+    if audio_format:
+        st.audio(audio_bytes, format=audio_format)
     else:
-        st.warning(
-            "The audio format could not be identified. "
-            "Playback may not work until the format is identified."
-        )
+        st.warning("Unable to identify audio format.")
 
 
 # =========================================================
 # HEADER
 # =========================================================
 
-st.markdown(
-    '<div class="main-title">🎓 VivaAI</div>',
-    unsafe_allow_html=True,
-)
+st.html("""
+<div class="hero">
 
-st.markdown(
-    '<div class="subtitle">'
-    'AI-Powered Mock Viva and Interview Evaluation System'
-    '</div>',
-    unsafe_allow_html=True,
-)
+    <div class="hero-title">VivaAI.</div>
 
-st.divider()
+    <div class="hero-subtitle">
+        Your Personal AI-Powered Interview & Viva Preparation Platform
+    </div>
+
+    <div class="hero-status">
+        ● AI SYSTEM ACTIVE
+    </div>
+
+</div>
+""")
 
 
 # =========================================================
@@ -207,17 +315,26 @@ if not question_bank or not available_subjects:
 
 
 # =========================================================
-# SIDEBAR SETTINGS
+# SIDEBAR
 # =========================================================
 
 with st.sidebar:
 
-    st.header("⚙️ Viva Settings")
+    st.html("""
+    <h2 style="color:#38bdf8;">VivaAI.</h2>
+    <p style="color:#94a3b8;font-size:11px;letter-spacing:1px;">
+        AI INTERVIEW WORKSPACE
+    </p>
+    """)
+
+    st.divider()
+
+    st.markdown("### ⚙️ Viva Configuration")
 
     subject = st.selectbox(
         "Select Subject",
         available_subjects,
-        key="subject_select",
+        key="subject_select"
     )
 
     topics = get_available_topics(subject)
@@ -226,17 +343,14 @@ with st.sidebar:
         topic = st.selectbox(
             "Select Topic",
             topics,
-            key="topic_select",
+            key="topic_select"
         )
     else:
         topic = None
         st.warning("No topics available.")
 
     if topic is not None:
-        difficulties = get_available_difficulties(
-            subject,
-            topic,
-        )
+        difficulties = get_available_difficulties(subject, topic)
     else:
         difficulties = []
 
@@ -244,7 +358,7 @@ with st.sidebar:
         difficulty = st.selectbox(
             "Select Difficulty",
             difficulties,
-            key="difficulty_select",
+            key="difficulty_select"
         )
     else:
         difficulty = None
@@ -252,17 +366,31 @@ with st.sidebar:
 
     st.divider()
 
-    st.subheader("📷 Camera Controls")
+    st.markdown("### 📷 Camera Controls")
 
     start_camera = st.button(
         "▶️ Start Camera Monitoring",
-        key="start_camera_button",
+        key="start_camera_button"
     )
 
     stop_camera = st.button(
         "⏹️ Stop Camera Monitoring",
-        key="stop_camera_button",
+        key="stop_camera_button"
     )
+
+    st.divider()
+
+    st.markdown("### ⚡ System Features")
+
+    st.markdown("""
+    ✓ AI Speech Recognition
+
+    ✓ Smart Question Selection
+
+    ✓ Answer Evaluation
+
+    ✓ Camera Monitoring
+    """)
 
 
 # =========================================================
@@ -272,6 +400,7 @@ with st.sidebar:
 if start_camera:
 
     try:
+
         old_monitor = st.session_state.camera_monitor
 
         if old_monitor is not None:
@@ -291,7 +420,9 @@ if start_camera:
         st.success("Camera monitoring started.")
 
     except Exception as error:
+
         st.session_state.camera_started = False
+
         st.error(f"Unable to start camera: {error}")
 
 
@@ -321,37 +452,46 @@ if stop_camera:
 @st.fragment(run_every="2s")
 def display_camera_statistics():
 
+    st.html("""
+    <div class="section-heading">
+        📷 Live Camera Monitoring
+    </div>
+    """)
+
     monitor = st.session_state.get("camera_monitor")
 
     if monitor is None:
-        st.info("Start camera monitoring to see the live preview.")
+        st.info(
+            "Start camera monitoring from the sidebar "
+            "to view your live camera dashboard."
+        )
         return
 
     try:
         results = monitor.get_results()
+
     except Exception as error:
         st.error(f"Camera statistics error: {error}")
         return
 
     total_frames = results.get("total_frames", 0)
     face_frames = results.get("face_detected_frames", 0)
-
     face_count = results.get("current_face_count", 0)
 
     head_pose = results.get(
         "current_head_pose",
-        "Not detected",
+        "Not detected"
     )
 
     multiple_face_frames = results.get(
-        "multiple_face_frames",
-        0,
+        "multiple_face_frames", 0
     )
 
-    max_faces_seen = results.get("max_faces_seen", 0)
+    max_faces_seen = results.get(
+        "max_faces_seen", 0
+    )
 
     status = results.get("status", "Not started")
-
     error_message = results.get("error_message", "")
 
     visibility = (
@@ -362,11 +502,6 @@ def display_camera_statistics():
 
     visibility = max(0, min(100, visibility))
 
-    st.markdown(
-        '<div class="section-title">📷 Live Camera Monitoring</div>',
-        unsafe_allow_html=True,
-    )
-
     preview_col, stats_col = st.columns([1, 1.3])
 
     with preview_col:
@@ -374,19 +509,22 @@ def display_camera_statistics():
         st.markdown("#### 👤 Live Preview")
 
         try:
+
             frame = monitor.get_latest_frame()
 
             if frame is not None:
+
                 frame_rgb = cv2.cvtColor(
                     frame,
-                    cv2.COLOR_BGR2RGB,
+                    cv2.COLOR_BGR2RGB
                 )
 
                 st.image(
                     frame_rgb,
                     channels="RGB",
-                    width="stretch",
+                    use_container_width=True
                 )
+
             else:
                 st.info("Waiting for camera frames...")
 
@@ -395,31 +533,27 @@ def display_camera_statistics():
 
     with stats_col:
 
-        col1, col2 = st.columns(2)
+        c1, c2 = st.columns(2)
 
-        col1.metric("Camera Status", status)
+        c1.metric("Camera Status", status)
+        c2.metric("Faces Detected", face_count)
 
-        col2.metric("Faces Detected", face_count)
+        c3, c4 = st.columns(2)
 
-        col3, col4 = st.columns(2)
-
-        col3.metric("Head Direction", head_pose)
-
-        col4.metric("Face Visibility", f"{visibility:.1f}%")
+        c3.metric("Head Direction", head_pose)
+        c4.metric("Face Visibility", f"{visibility:.1f}%")
 
         st.progress(visibility / 100)
 
-        col5, col6 = st.columns(2)
+        c5, c6 = st.columns(2)
 
-        col5.metric("Frames Processed", total_frames)
+        c5.metric("Frames Processed", total_frames)
+        c6.metric("Face-Visible Frames", face_frames)
 
-        col6.metric("Face-Visible Frames", face_frames)
+        c7, c8 = st.columns(2)
 
-        col7, col8 = st.columns(2)
-
-        col7.metric("Multiple-Face Frames", multiple_face_frames)
-
-        col8.metric("Maximum Faces Seen", max_faces_seen)
+        c7.metric("Multiple-Face Frames", multiple_face_frames)
+        c8.metric("Maximum Faces Seen", max_faces_seen)
 
         if error_message:
             st.error(f"Camera error: {error_message}")
@@ -443,81 +577,113 @@ display_camera_statistics()
 
 
 # =========================================================
+# VIVA WORKSPACE
+# =========================================================
+
+st.html("""
+<div class="section-heading">
+    🚀 Your Viva Workspace
+</div>
+""")
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.html("""
+    <div class="dashboard-card">
+        <div class="card-label">SELECTED SUBJECT</div>
+        <div class="card-value">📚 Learn</div>
+        <div class="card-description">
+            Choose your subject and topic
+        </div>
+    </div>
+    """)
+
+with col2:
+    st.html("""
+    <div class="dashboard-card">
+        <div class="card-label">AI QUESTION ENGINE</div>
+        <div class="card-value">🎯 Practice</div>
+        <div class="card-description">
+            Get questions based on difficulty
+        </div>
+    </div>
+    """)
+
+with col3:
+    st.html("""
+    <div class="dashboard-card">
+        <div class="card-label">PERFORMANCE ANALYSIS</div>
+        <div class="card-value">📊 Improve</div>
+        <div class="card-description">
+            Review your answers and feedback
+        </div>
+    </div>
+    """)
+
+
+# =========================================================
 # GENERATE QUESTION
 # =========================================================
 
-st.markdown(
-    '<div class="section-title">📝 Viva Question</div>',
-    unsafe_allow_html=True,
-)
+st.html("""
+<div class="section-heading">
+    📝 Start Your Viva
+</div>
+""")
 
 if st.button(
     "🎯 Generate Viva Question",
-    key="generate_question_button",
+    key="generate_question_button"
 ):
 
     monitor = st.session_state.camera_monitor
 
     if topic is None or difficulty is None:
-
-        st.warning("Select a valid subject, topic, and difficulty.")
+        st.warning("Select a valid subject, topic and difficulty.")
 
     elif monitor is None or not st.session_state.camera_started:
-
         st.error("Start camera monitoring before beginning the quiz.")
 
     else:
 
         try:
+
             results = monitor.get_results()
 
             face_count = results.get("current_face_count", 0)
-
             status = results.get("status", "Not started")
-
             error_message = results.get("error_message", "")
 
             if error_message:
-
                 st.error(f"Camera error: {error_message}")
 
             elif status != "Running":
-
                 st.error("Camera is not running.")
 
             elif face_count > 1:
-
-                st.error(
-                    "🚫 Quiz blocked: multiple faces detected. "
-                    "Only one face is allowed."
-                )
+                st.error("Quiz blocked: multiple faces detected.")
 
             elif face_count == 0:
-
                 st.warning("No face detected. Try again.")
 
             elif not monitor.is_face_detected(max_age_seconds=3):
-
-                st.warning("Face verification failed. Try again.")
+                st.warning("Face verification failed.")
 
             else:
 
                 question_data = get_random_question(
                     subject=subject,
                     topic=topic,
-                    difficulty=difficulty,
+                    difficulty=difficulty
                 )
 
                 if question_data:
 
                     st.session_state.current_question = question_data
-
                     st.session_state.recorded_audio = None
-
                     st.session_state.transcribed_answer = ""
-
                     st.session_state.evaluation_result = None
-
                     st.session_state.editable_answer = ""
 
                     st.session_state.question_message = (
@@ -527,7 +693,6 @@ if st.button(
                     st.rerun()
 
                 else:
-
                     st.warning("No matching question was found.")
 
         except Exception as error:
@@ -550,47 +715,57 @@ if question_data:
 
         question_text = question_data.get(
             "question",
-            "Question unavailable.",
+            "Question unavailable."
         )
 
         question_difficulty = question_data.get(
             "difficulty",
-            difficulty or "Not specified",
+            difficulty or "Not specified"
         )
 
         question_topic = question_data.get(
             "topic",
-            topic or "Not specified",
+            topic or "Not specified"
         )
 
     else:
 
         question_text = str(question_data)
-
         question_difficulty = difficulty or "Not specified"
-
         question_topic = topic or "Not specified"
 
-    st.subheader("Your Question")
+    st.html("""
+    <div class="section-heading">
+        📌 Your Question
+    </div>
+    """)
 
-    st.info(question_text)
+    safe_question = html.escape(str(question_text))
 
-    col1, col2 = st.columns(2)
+    st.html(f"""
+    <div class="question-card">
+        <div class="question-label">VIVA QUESTION</div>
+        <div class="question-text">{safe_question}</div>
+    </div>
+    """)
 
-    col1.write(f"**Topic:** {question_topic}")
+    c1, c2 = st.columns(2)
 
-    col2.write(f"**Difficulty:** {question_difficulty}")
+    c1.info(f"Topic: {question_topic}")
+    c2.info(f"Difficulty: {question_difficulty}")
 
     st.divider()
+
 
     # =====================================================
     # RECORD ANSWER
     # =====================================================
 
-    st.markdown(
-        '<div class="section-title">🎤 Record Your Answer</div>',
-        unsafe_allow_html=True,
-    )
+    st.html("""
+    <div class="section-heading">
+        🎤 Record Your Answer
+    </div>
+    """)
 
     monitor = st.session_state.camera_monitor
 
@@ -600,10 +775,10 @@ if question_data:
     if monitor is not None and st.session_state.camera_started:
 
         try:
+
             results = monitor.get_results()
 
             face_count = results.get("current_face_count", 0)
-
             status = results.get("status", "Not started")
 
             multiple_faces_detected = face_count > 1
@@ -611,9 +786,7 @@ if question_data:
             face_verified = (
                 status == "Running"
                 and face_count == 1
-                and monitor.is_face_detected(
-                    max_age_seconds=3
-                )
+                and monitor.is_face_detected(max_age_seconds=3)
             )
 
         except Exception:
@@ -621,9 +794,7 @@ if question_data:
 
     if multiple_faces_detected:
 
-        st.error(
-            "Recording blocked because multiple faces are detected."
-        )
+        st.error("Recording blocked: multiple faces detected.")
 
     elif face_verified:
 
@@ -633,7 +804,7 @@ if question_data:
             just_once=True,
             use_container_width=True,
             format="wav",
-            key="viva_mic_recorder",
+            key="viva_mic_recorder"
         )
 
         if audio_data:
@@ -646,56 +817,34 @@ if question_data:
 
                 st.success("Audio recorded successfully!")
 
-                st.write(
-                    "Audio size:",
-                    f"{len(audio_bytes):,} bytes",
-                )
-
-                st.write(
-                    "Recorder MIME type:",
-                    audio_data.get("mime_type", "Not provided"),
-                )
-
-                detected_format = detect_audio_format(
-                    audio_bytes,
-                    audio_data.get("mime_type"),
-                )
-
-                st.write(
-                    "Detected audio format:",
-                    detected_format or "Unknown",
-                )
-
             else:
-
-                st.error(
-                    "No audio data was received. Please record again."
-                )
+                st.error("No audio data received. Record again.")
 
     else:
 
         st.warning(
-            "Recording requires an active camera and exactly "
-            "one recently detected face."
+            "Recording requires an active camera "
+            "and exactly one recently detected face."
         )
 
-    # Persistent audio player
     display_recorded_audio()
 
     st.divider()
+
 
     # =====================================================
     # SPEECH TO TEXT
     # =====================================================
 
-    st.markdown(
-        '<div class="section-title">🗣️ Speech-to-Text</div>',
-        unsafe_allow_html=True,
-    )
+    st.html("""
+    <div class="section-heading">
+        🗣️ Speech-to-Text
+    </div>
+    """)
 
     if st.button(
         "Convert Speech to Text",
-        key="transcribe_button",
+        key="transcribe_button"
     ):
 
         monitor = st.session_state.camera_monitor
@@ -711,21 +860,18 @@ if question_data:
         else:
 
             try:
+
                 results = monitor.get_results()
 
                 face_count = results.get("current_face_count", 0)
 
                 if face_count > 1:
 
-                    st.error(
-                        "Transcription blocked: multiple faces detected."
-                    )
+                    st.error("Transcription blocked: multiple faces detected.")
 
                 elif face_count != 1:
 
-                    st.warning(
-                        "Transcription requires exactly one visible face."
-                    )
+                    st.warning("Transcription requires exactly one face.")
 
                 elif not monitor.is_face_detected(max_age_seconds=3):
 
@@ -744,45 +890,49 @@ if question_data:
                         if not isinstance(transcript, str):
                             transcript = str(transcript)
 
-                        st.session_state.transcribed_answer = (
-                            transcript.strip()
-                        )
+                        st.session_state.transcribed_answer = transcript.strip()
 
-                        st.session_state.editable_answer = (
-                            transcript.strip()
-                        )
+                        st.session_state.editable_answer = transcript.strip()
 
                         st.session_state.evaluation_result = None
 
                         st.rerun()
 
             except Exception as error:
+
                 st.error(f"Transcription failed: {error}")
+
 
     # =====================================================
     # ANSWER INPUT
     # =====================================================
 
-    st.subheader("Your Answer")
+    st.html("""
+    <div class="section-heading">
+        ✍️ Your Answer
+    </div>
+    """)
 
     st.text_area(
         "Type or edit your answer:",
         key="editable_answer",
-        height=150,
+        height=150
     )
+
 
     # =====================================================
     # EVALUATE ANSWER
     # =====================================================
 
-    st.markdown(
-        '<div class="section-title">📊 Answer Evaluation</div>',
-        unsafe_allow_html=True,
-    )
+    st.html("""
+    <div class="section-heading">
+        📊 Answer Evaluation
+    </div>
+    """)
 
     if st.button(
         "✅ Evaluate My Answer",
-        key="evaluate_button",
+        key="evaluate_button"
     ):
 
         monitor = st.session_state.camera_monitor
@@ -794,21 +944,18 @@ if question_data:
         else:
 
             try:
+
                 results = monitor.get_results()
 
                 face_count = results.get("current_face_count", 0)
 
                 if face_count > 1:
 
-                    st.error(
-                        "Evaluation blocked: multiple faces detected."
-                    )
+                    st.error("Evaluation blocked: multiple faces detected.")
 
                 elif face_count != 1:
 
-                    st.warning(
-                        "Evaluation requires exactly one visible face."
-                    )
+                    st.warning("Evaluation requires exactly one face.")
 
                 elif not monitor.is_face_detected(max_age_seconds=3):
 
@@ -828,7 +975,7 @@ if question_data:
 
                             evaluation = evaluate_answer(
                                 question_text,
-                                answer,
+                                answer
                             )
 
                             st.session_state.evaluation_result = evaluation
@@ -836,7 +983,9 @@ if question_data:
                             st.rerun()
 
             except Exception as error:
+
                 st.error(f"Evaluation failed: {error}")
+
 
     # =====================================================
     # EVALUATION REPORT
@@ -846,45 +995,36 @@ if question_data:
 
     if evaluation:
 
-        st.subheader("📋 Evaluation Report")
+        st.html("""
+        <div class="section-heading">
+            📋 Evaluation Report
+        </div>
+        """)
 
         score = evaluation.get("score", 0)
 
-        matched_concepts = evaluation.get(
-            "matched_concepts",
-            [],
-        )
+        matched_concepts = evaluation.get("matched_concepts", [])
 
-        missing_concepts = evaluation.get(
-            "missing_concepts",
-            [],
-        )
+        missing_concepts = evaluation.get("missing_concepts", [])
 
-        concept_coverage = evaluation.get(
-            "concept_coverage",
-            0,
-        )
+        concept_coverage = evaluation.get("concept_coverage", 0)
 
         feedback = evaluation.get(
             "feedback",
-            "No feedback available.",
+            "No feedback available."
         )
 
-        col1, col2 = st.columns(2)
+        c1, c2 = st.columns(2)
 
-        col1.metric("Answer Score", f"{score}/100")
+        c1.metric("Answer Score", f"{score}/100")
 
-        col2.metric(
-            "Concept Coverage",
-            f"{concept_coverage}%",
-        )
+        c2.metric("Concept Coverage", f"{concept_coverage}%")
 
         try:
+
             numeric_score = float(score)
 
-            st.progress(
-                max(0.0, min(1.0, numeric_score / 100))
-            )
+            st.progress(max(0.0, min(1.0, numeric_score / 100)))
 
         except (TypeError, ValueError):
             pass
@@ -894,10 +1034,9 @@ if question_data:
         if matched_concepts:
 
             for concept in matched_concepts:
-                st.write(f"• {concept}")
+                st.write(f"✓ {concept}")
 
         else:
-
             st.write("No expected concepts were matched.")
 
         st.markdown("#### 📌 Concepts to Improve")
@@ -908,7 +1047,6 @@ if question_data:
                 st.write(f"• {concept}")
 
         else:
-
             st.success("All expected concepts were identified.")
 
         st.markdown("#### 💡 Feedback")
@@ -919,7 +1057,7 @@ if question_data:
 
             expected_answer = question_data.get(
                 "expected_answer",
-                "",
+                ""
             )
 
             if expected_answer:
@@ -929,19 +1067,14 @@ if question_data:
 
         if st.button(
             "🔄 Start Another Question",
-            key="new_question_button",
+            key="new_question_button"
         ):
 
             st.session_state.current_question = None
-
             st.session_state.recorded_audio = None
-
             st.session_state.transcribed_answer = ""
-
             st.session_state.evaluation_result = None
-
             st.session_state.editable_answer = ""
-
             st.session_state.question_message = ""
 
             st.rerun()
@@ -953,13 +1086,18 @@ if question_data:
 
 st.divider()
 
-st.markdown(
-    """
-    <div style="text-align:center; color:gray;">
-        VivaAI — AI-Powered Mock Viva and Interview Evaluator
-        <br>
-        Practise. Improve. Perform Better.
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+st.html("""
+<div class="footer">
+
+    <div class="footer-title">VivaAI.</div>
+
+    <p>AI-Powered Mock Viva and Interview Evaluator</p>
+
+    <p>Practise. Improve. Perform Better.</p>
+
+    <small>
+        Built with Python, Streamlit, Whisper, OpenCV and MediaPipe.
+    </small>
+
+</div>
+""")
