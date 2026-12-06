@@ -1,10 +1,40 @@
+# Python virtual environment
 venv/
+env/
 .venv/
+
+# Python temporary files
 __pycache__/
 *.py[cod]
+*.pyo
+
+# macOS files
+.DS_Store
+
+# Backup files
+*_backup.py
+*_backup.csv
+*_backup.db
+app_backup.py
+app_before_login.py
+
+# Local database
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# API keys and secrets
+.streamlit/secrets.toml
 .env
 .env.*
-!.env.example
-.DS_Store
+
+# Audio recordings
+audio/
+recordings/
+
+# IDE files
 .vscode/
+.idea/
+
+# Logs
 *.log
